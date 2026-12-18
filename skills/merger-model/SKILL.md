@@ -3,11 +3,11 @@ name: merger-model
 description: Build a full merger model (accretion/dilution) for two public companies with pro forma financials
 ---
 
-Build a comprehensive merger model for the two companies named in the user's request. If no ticker or company is provided, ask for one before proceeding.
+Build a comprehensive merger model for the two companies named in the user's request. If either the acquirer or the target is missing, ask for it before proceeding.
 
 **Before starting, read `references/data-access.md` (data access, citations, reuse), `references/design-system.md` and `references/report-template.html` (report format), `references/valuation-conventions.md` (share count, EV bridge, multiples, WACC, deal defaults, accretion test, summary sidecar) and `references/metrics-definitions.md` (EBITDA, net debt, leverage, ROIC inputs, pull windows, year-to-date cash flows, reading filings).**
 
-The first ticker is the **Acquirer** and the second is the **Target**. If only one ticker is given, ask for the second.
+The **Acquirer** is the company the user names as the buyer (by default, the first named); the **Target** is the other. If only one ticker is given, ask for the second.
 
 The model builds standalone projections for both companies, a transaction, purchase accounting, a pro forma income statement and balance sheet, accretion/dilution, and a test of whether the deal earns its cost of capital. The deliverable is an HTML report plus a JSON summary sidecar.
 

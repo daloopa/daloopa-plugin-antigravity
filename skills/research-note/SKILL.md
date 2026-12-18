@@ -7,11 +7,9 @@ Generate a professional research note for the company named in the user's reques
 
 **Before starting, read `references/data-access.md` (tools, citations, reuse), `references/design-system.md` and `references/report-template.html` (format, charts, final checks), `references/valuation-conventions.md` (share count, enterprise value, multiples, free cash flow, discounting), `references/metrics-definitions.md` (ratio definitions, pull windows, filing sections), `references/earnings-methods.md` (guidance pairing, earnings dates) and `references/kpi-taxonomy.md` (operating KPIs).** Those files define every shared rule. This skill states only what is specific to the note.
 
-If the Daloopa MCP tools are unavailable, tell the user to run the setup skill and stop.
+The note is a styled HTML file, `reports/{TICKER}_research_note.html`. Work through the phases in order, building one context object. The context is saved as JSON so `/update` can detect and diff a new quarter, and the note is written from it by a script. A Word version is produced only if the user asks (Phase K).
 
-The note is a styled, self-contained HTML report, presented directly in the response. Work through the phases in order, building one context object of working data and printed content.
-
-**Context content is of two kinds.** The note prints only the keys in the Context Key Checklist (Phase K). Everything else (`financials`, `kpis`, `segments`, `guidance`, `capital_allocation`, `dcf`, `comps`, `risks`, `charts`) is working data, kept so the numbers can be audited. Keep every reported value together with its citation id so the citation survives.
+**Context content is of two kinds.** The note prints only the keys in the Context Key Checklist (Phase K). Everything else in the JSON (`financials`, `kpis`, `segments`, `guidance`, `capital_allocation`, `dcf`, `comps`, `risks`, `charts`) is working data, kept so the numbers can be audited and diffed. Store every reported value as `{"value": ..., "id": ...}` so its citation survives. This shape is for the note's context only: `infra/excel_builder.py` needs plain numbers and cannot read this file (see `/build-model`).
 
 ## Phase A — Setup
 
@@ -25,13 +23,13 @@ Record in the context:
 - `data_through` (the `latest_calendar_quarter`), `periods` (the calendar quarters pulled, oldest first), `fiscal_labels` (calendar quarter → fiscal label), `fiscal_year_end`
 - `currency` (reporting), `price_currency`, `adr_ratio` (1 unless the listing is an ADR). If price and reporting currencies differ, state the exchange rate and its date wherever a per-share value or multiple is shown (`references/metrics-definitions.md` Section 9). Format money in the reporting currency's symbol, not "$" by default.
 
-**Reuse** (`references/data-access.md` Sections 6 and 7). If `knowledge/{TICKER}/` exists, read it for the series map and framing; if `thesis.md` is `status: active`, the beliefs in Phase E and the monitors in Phase J must relate to its pillars. If any `reports/{TICKER}_*.json` files exist, identify sidecars by their `skill` field: `/dcf`, `/comps`, `/bull-bear`, `/reverse-dcf`, `/guidance-tracker`, `/capital-allocation` and `/forensic`. A reusable sidecar supplies the matching phase: take its figures, do not recompute, and say in the note which sections draw on which report. Before combining two sidecars, confirm their price date, share count and bridge agree (`references/valuation-conventions.md` Section 12). None of this is required: without these files, work from Daloopa data.
+**Reuse** (`references/data-access.md` Sections 6 and 7). If `knowledge/{TICKER}/` exists, read it for the series map and framing; if `thesis.md` is `status: active`, the beliefs in Phase E and the monitors in Phase J must relate to its pillars. List `reports/{TICKER}_*.json` and identify sidecars by their `skill` field: `/dcf`, `/comps`, `/bull-bear`, `/reverse-dcf`, `/guidance-tracker`, `/capital-allocation` and `/forensic`. A reusable sidecar supplies the matching phase: take its figures, do not recompute, and say in the note which sections draw on which report. Before combining two sidecars, confirm their price date, share count and bridge agree (`references/valuation-conventions.md` Section 12).
 
 ## Phase B — Financials and Cost Structure
 
 Display 8 quarters; pull 12 (`references/metrics-definitions.md` Section 1). On the first cash-flow pull, run the year-to-date check in `references/metrics-definitions.md` Section 2 before computing anything.
 
-Pull: revenue, gross profit, R&D, SG&A, operating income, interest expense and income, pre-tax income, tax, net income, diluted EPS, D&A, SBC, operating cash flow, capex, cash, marketable securities (short and long term), total debt, receivables, inventory, payables, deferred revenue, shares. Compute EBITDA, levered FCF, net debt, margins and YoY growth per `references/metrics-definitions.md` Section 4. Do the arithmetic yourself, carefully, and assert it by recomputing each derived figure from its inputs (`references/data-access.md` Section 8.1).
+Pull: revenue, gross profit, R&D, SG&A, operating income, interest expense and income, pre-tax income, tax, net income, diluted EPS, D&A, SBC, operating cash flow, capex, cash, marketable securities (short and long term), total debt, receivables, inventory, payables, deferred revenue, shares. Compute EBITDA, levered FCF, net debt, margins and YoY growth per `references/metrics-definitions.md` Section 4. Process the pull with a script and assert the arithmetic there (`references/data-access.md` Section 8.1).
 
 **Cost and margin analysis.** Identify the three to five largest cost lines and their 8-quarter trend, R&D and SG&A as a share of revenue, and what is driving each margin: price, cost leverage, mix, or one-time items.
 
@@ -79,15 +77,17 @@ Every definition here comes from `references/valuation-conventions.md`. Skip, an
 5. EV to equity through the Section 3 bridge, diluted shares per Section 2, rolled to today per Section 5.
 6. Sensitivity grid per Section 8.
 
-**Projection method.** Project 20 quarters from the 12 pulled quarters of history (calendar quarters, oldest first), using aligned quarterly series for revenue, cost of revenue, operating expenses, net income, capex (positive numbers), depreciation, PP&E and shares outstanding, plus guidance if it exists. The last four quarters must have no gaps. Pre-revenue companies, deep loss-makers and financials are projected by hand with their own drivers. Do the arithmetic yourself and apply these rules:
+**Using the projection engine** (`infra/projection_engine.py`, project repo only). Its input is a JSON file with `projection_quarters: 20`, `historical.periods` as calendar quarters oldest first, and aligned quarterly arrays for `revenue`, `cost_of_revenue`, `operating_expenses`, `net_income`, `capex` (positive numbers), `depreciation`, `pp_and_e`, `shares_outstanding`, plus optional `guidance` (`--help` prints the full schema). Arrays must be equal length with no nulls in the last four quarters. It does not handle pre-revenue companies, deep loss-makers or financials: project those by hand.
 
-- **Revenue.** Compute projected year-1 growth (first four projected quarters over the last four actual). If guidance exists and your figure differs from it by more than one point, or the quarterly YoY path zigzags, use one growth rate per projected year, `g_y = g_LT + (g_1 − g_LT) × 0.6^(y−1)` with `g_1` = guidance (or trailing YoY), applied to the same quarter a year earlier. State which path was used.
-- **EBIT.** Project gross margin and operating margin from the trailing record, and apply them to the final revenue path to get gross profit and operating income. Check operating margin against the trailing record and say if it is assumed to expand.
-- **D&A, capex, shares.** Project from their trailing relationship to revenue or PP&E, and hold or trend shares per the trailing record and buyback pace.
-- **Net income and EPS.** Never set net income to operating income × (1 − tax). Compute pre-tax income = EBIT − net interest expense + other income, then apply tax.
-- **Free cash flow.** Never use net income + D&A − capex as the DCF cash flow: it is levered and has no working capital. Build unlevered FCF from EBIT, D&A and capex, your tax rate and your own ΔNWC assumption.
+| Engine output | Use in the note |
+|---|---|
+| `revenue` | Use only after this check: compute projected year-1 growth (first four projected quarters over the last four actual). If guidance exists and the engine's figure differs from it by more than one point, or the quarterly YoY path zigzags, replace the revenue path: one growth rate per projected year, `g_y = g_LT + (g_1 − g_LT) × 0.6^(y−1)` with `g_1` = guidance (or trailing YoY), applied to the same quarter a year earlier. State which path was used. |
+| `gross_margin`, `gross_profit`, `operating_margin`, `operating_income` | Usable as EBIT inputs. If revenue was replaced, reapply the margins to the new revenue. Check operating margin against the trailing record and say if it is assumed to expand. |
+| `depreciation`, `capex`, `shares_outstanding` | Usable. |
+| `net_income`, `net_margin`, `eps` | Do not use. The engine sets net income to operating income × (1 − tax) and ignores interest and other income. Recompute: pre-tax income = EBIT − net interest expense + other income, then tax. |
+| `fcf` | Do not use. It is net income + D&A − capex: levered, with no working capital. Build unlevered FCF yourself from the engine's EBIT, D&A and capex, your tax rate and your own ΔNWC assumption. |
 
-State the method for each projected line in `dcf_summary`.
+Read `assumptions.methods` in the engine output and state the method for each line in `dcf_summary`.
 
 **Comps** (reuse a fresh `/comps` sidecar, which owns the peer set; otherwise build the set by `references/valuation-conventions.md` Section 9). Compute every multiple from Daloopa prices and fundamentals on the Section 3-4 definitions, with the NM rules. If peer debt, cash or D&A cannot be pulled, fall back to P/E and EV/Sales and say so; a third-party multiple for an uncovered peer is labelled and kept out of the median unless flagged.
 
@@ -110,13 +110,13 @@ Outputs: `company_description`, `investment_thesis`, `risks_summary`, `risks_tab
 
 ## Phase I — Charts
 
-Four charts, inline SVG per `references/design-system.md` (Charts in HTML Reports), with geometry computed by you from the table figures:
+Four charts, inline SVG per `references/design-system.md` (Charts in HTML Reports), with geometry computed by the script that builds the tables:
 1. **Revenue trend**: quarterly revenue bars with a YoY growth line, above the financials table.
 2. **Margin trend**: gross and operating margin lines, with the cost and margin analysis.
 3. **Segment mix**: a horizontal 100% bar of trailing-four-quarter revenue by segment (two bars, latest and a year earlier, if the mix has shifted).
 4. **DCF sensitivity**: a shaded heatmap table, only when `has_dcf`.
 
-Keep the chart inputs in `context.charts`.
+Store the inputs in `context.charts`.
 
 ## Phase J — Synthesis
 
@@ -130,15 +130,16 @@ Be honest and critical: the reader is a professional investor.
 - **Key metrics table**: `key_metrics_table` (rows of `{metric, value, vs_prior}`).
 - **Next steps**: 2-3 follow-on skills chosen from what the note found (`references/data-access.md` Section 7).
 
-Narrative strings in the context are plain text with light markup: one paragraph per line, `- ` bullets, `1. ` numbered items, `## ` sub-headings, `**bold**`, and `[text](url)` for links, which is how every citation is written. In the HTML, these become paragraphs, lists, headings, bold text and anchors, with text escaped.
+Narrative strings in the context are plain text with light markup: one paragraph per line, `- ` bullets, `1. ` numbered items, `## ` sub-headings, `**bold**`, and `[text](url)` for links, which is how every citation is written.
 
 ## Phase K — Final Checks and Write the Note
 
-Run the Final Checks in `references/design-system.md`. Before writing, assert the arithmetic by recomputing it: segments sum to revenue, trailing-four-quarter figures equal their quarters, margins and growth recompute, the EV-to-equity bridge foots, targets equal multiple × earnings as stated, and the sensitivity grid's base cell equals the headline value. Fix any mismatch before writing.
+Run the Final Checks in `references/design-system.md`. The script that writes the note asserts the arithmetic: segments sum to revenue, trailing-four-quarter figures equal their quarters, margins and growth recompute, the EV-to-equity bridge foots, targets equal multiple × earnings as stated, and the sensitivity grid's base cell equals the headline value.
 
 **Write:**
-1. Build the note as one self-contained HTML file with no external dependencies: copy the `<style>` block from `references/report-template.html` verbatim, follow the rules in `references/design-system.md`, convert the light markup to HTML with text escaped, and build every table and chart from the context.
-2. Section order:
+1. Save the context to `reports/.tmp/{TICKER}_context.json`.
+2. Write `reports/{TICKER}_research_note.html` with a script: copy the `<style>` block from `references/report-template.html` verbatim, convert the light markup to HTML with text escaped, and build every table and chart from the context.
+3. Section order:
    1. Title, meta line, bottom-line block
    2. Linked table of contents
    3. Executive Summary (takeaways, key metrics table)
@@ -157,7 +158,9 @@ Run the Final Checks in `references/design-system.md`. Before writing, assert th
    16. What to Monitor
    17. Appendix: methods, definitions, defaults used, data limitations, reports reused
    18. Next steps, footer
-3. Present the complete HTML report directly in the response.
+4. Tell the user where the file is. Do not open it unless asked.
+
+**Word version (only if the user asks for .docx).** Generate PNG charts with `infra/chart_generator.py` into `reports/.charts/`, set `revenue_chart`, `margin_chart`, `segment_chart` and `dcf_sensitivity_chart` to their paths, fold `bottom_line` into the first lines of `executive_summary`, and run `python infra/docx_renderer.py --template templates/research_note.docx --context reports/.tmp/{TICKER}_context.json --output reports/{TICKER}_research_note.docx`. Do not post-process the file, and do not run `scripts/create_template.py`: it rewrites the template.
 
 ### Context Key Checklist
 
@@ -178,12 +181,14 @@ Keys the note prints. Narrative keys are strings, table keys are lists of row ob
 | Valuation | `has_dcf`, `dcf_summary`, `has_comps`, `comps_commentary`, `comps_table` |
 | Risks and monitoring | `risks_summary`, `risks_table`, `monitoring_quantitative`, `monitoring_qualitative` |
 | Close | `appendix_content`, `next_steps` |
+| For `/update` | `data_through`, `periods`, `fiscal_labels`, `fiscal_year_end`, `currency`, `price_currency`, `adr_ratio` |
 
 Period tables use `{metric, "<period label>": ...}` rows with the same labels in every table. A table's default source line can be replaced with `<table_key>_source`.
 
 ## Output
 
-After the report, tell the user:
+Tell the user:
+- Where the note and the context JSON were saved, and that a Word version is available on request
 - The call, then two or three sentences of support
 - The valuation range, with any default assumptions it rests on
 - Which sections reused an existing report, and which methods the sector gate skipped

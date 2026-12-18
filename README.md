@@ -111,6 +111,10 @@ Reports, Excel models and decks are saved to `reports/` in your workspace.
 
 Every Daloopa-sourced financial figure should include a citation link back to the original source.
 
+## Privacy
+
+The plugin sends requests to Daloopa's MCP servers under your Daloopa account. See the [Daloopa Privacy Policy](https://daloopa.com/privacy-policy) and the [privacy and data collection disclosure for MCP access](https://docs.daloopa.com/docs/daloopa-privacy-and-data-collection-disclosure-for-mcp-access).
+
 ## How This Repo Is Built
 
 The skills are maintained in [github.com/daloopa/investing2](https://github.com/daloopa/investing2) and flow through the Codex distribution, which already removes Claude-only output instructions:

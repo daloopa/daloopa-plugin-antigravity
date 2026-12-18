@@ -9,7 +9,7 @@ Define or score the investment thesis for the company named in the user's reques
 
 A thesis is only useful if it can be proven wrong. This skill turns a thesis into 3-6 pillars, each tied to specific reported series with a confirm threshold and a break threshold set in advance. Each quarter it scores the pillars against the numbers and appends the result to a permanent log. The thresholds are written down before the results arrive, so the thesis cannot be quietly reinterpreted afterward.
 
-The first argument is the ticker. Any remaining text is the user's thesis in their own words.
+The company is the ticker named in the request. Any thesis text the user gives is their thesis in their own words.
 
 ## 1. Company Setup
 Run the standard company setup (`references/data-access.md` Section 1.2), then the ingestion gate in `references/earnings-methods.md` Section 1. A quarter is scored only from ingested fundamentals: if the newest print is filed but not yet in Daloopa, tell the user and score through the latest ingested quarter.

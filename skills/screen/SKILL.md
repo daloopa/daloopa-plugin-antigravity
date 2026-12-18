@@ -3,14 +3,14 @@ name: screen
 description: Idea-generation screen across a universe of companies for long and short candidates
 ---
 
-Run an idea-generation screen across the universe named in the user's request. If no ticker or company is provided, ask for one before proceeding.
+Run an idea-generation screen across the universe named in the user's request. If the request names no tickers and no seed company, ask for a ticker list or one representative company before proceeding.
 
 **Before starting, read `references/data-access.md` (data access and citations; Section 8.5 peers), `references/design-system.md` and `references/report-template.html` (report format), `references/earnings-methods.md` (Section 11 trend statistics, Section 5 guidance pairing, Section 2 earnings dates), `references/valuation-conventions.md` (sector gate, share count, EV bridge, multiples), `references/metrics-definitions.md` (pull windows, metric definitions, year-to-date cash flows) and `references/kpi-taxonomy.md` (sector KPIs).**
 
 `/inflection` finds what is changing inside one company. This skill runs the same test across many companies and ranks them, so the analyst knows which three or four names deserve a full day of work. It is a filter: its output is a short list with reasons, and every candidate still needs the follow-up skill named beside it.
 
 ## 1. Parse the Request
-Split `the ticker(s) named in the user's request` into:
+Split the user's request into:
 - **Universe:** a list of tickers, or one seed company whose industry is to be screened (for example "NVDA industry", or a sector description that names a company).
 - **Criteria** (optional): conditions the user states ("revenue accelerating and EV/EBITDA under 15x", "guidance raised last quarter", "shorts only").
 - **Firm name**, if the user gave one (`references/data-access.md` Section 4.5).

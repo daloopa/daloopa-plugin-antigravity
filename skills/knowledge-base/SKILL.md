@@ -3,7 +3,7 @@ name: knowledge-base
 description: Build or refresh a persistent markdown knowledge base (memory library) for a company, industry, or theme
 ---
 
-Build a persistent knowledge base for the topic named in the user's request. If no ticker or company is provided, ask for one before proceeding.
+Build a persistent knowledge base for the topic named in the user's request. If no topic (a company, industry or theme) is provided, ask for one before proceeding.
 
 **Before starting, read `references/data-access.md` (tools, citations, search and reading rules), `references/metrics-definitions.md` (definitions, pull windows, year-to-date cash flows, filing sections), `references/valuation-conventions.md` (share count, enterprise value, multiples), `references/earnings-methods.md` (guidance pairing, earnings dates), `references/kpi-taxonomy.md` (operating KPIs) and `references/design-system.md` (number formats, analytical voice).** Those files define every shared rule; this skill states what is specific to a knowledge base.
 
@@ -38,7 +38,7 @@ Use an upper-case ticker for companies and a short kebab-case slug otherwise. If
 Look for the target folder under `knowledge/`.
 
 - **Folder does not exist** → build mode. Create it and write every file in the relevant file set.
-- **Folder exists** → refresh mode (also triggered when the user passes `refresh`). Read `index.md` and each file's frontmatter first, then follow Section 7. Never delete and regenerate an existing knowledge base: it may contain the user's own edits.
+- **Folder exists** → refresh mode (also triggered when the user asks to refresh it). Read `index.md` and each file's frontmatter first, then follow Section 7. Never delete and regenerate an existing knowledge base: it may contain the user's own edits.
 - **`thesis.md` exists** → it belongs to the `/thesis-tracker` skill and to the user. Read it for context, link to it from `index.md` with its `status`, and never modify it.
 
 ## 3. Company Knowledge Base

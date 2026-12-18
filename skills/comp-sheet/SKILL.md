@@ -7,18 +7,16 @@ Build a multi-company industry comp sheet Excel model for the company named in t
 
 **Before starting, read `references/data-access.md` (tools, citations, peers, reuse), `references/design-system.md` (number formats, final checks), `references/metrics-definitions.md` (metric definitions, pull windows, sector applicability, currency), `references/valuation-conventions.md` (share count, enterprise value, multiples, peer set) and `references/kpi-taxonomy.md` (operating KPIs).** This skill cites them and does not restate them.
 
-If the Daloopa MCP tools are unavailable, tell the user to run the setup skill and stop.
+The output is an `.xlsx` workbook comparing the target with 6-10 peers across eight tabs: standard financials, margins and growth, trading multiples and operating KPIs. It is built by a Python script (openpyxl) that embeds a data object and builds the workbook and saves it under `reports/`. If no spreadsheet library can run, say so and give the data and the source list in the response instead. This skill has two jobs: compute the numbers correctly, and write them under the exact keys and labels below.
 
-The output is an `.xlsx` workbook comparing the target with 6-10 peers across eight tabs: standard financials, margins and growth, trading multiples and operating KPIs. It is generated directly as a file using bundled spreadsheet tooling or Python (openpyxl) when available, and saved to `reports/` (e.g., `reports/{TICKER}_model.xlsx`) instead of being triggered as a browser download. This skill has two jobs: compute the numbers correctly, and place them in the data object under the exact keys and labels below.
-
-**What the workbook is and is not.** The workbook writes values. The only formulas are the peer median and mean on the first tab, and no cell carries a citation link. The workbook is therefore a working comparison table, not an auditable model. The citations live in the `sources` object inside the data object and in the summary you give the user.
+**What the workbook is and is not.** The workbook is a working comparison table, not an auditable model. The citations live in the data object's `sources`, saved to `reports/.tmp/{TICKERS}_comp_context.json`, and in the summary you give the user.
 
 ## 1. Company and Peer Setup
 
 Run the standard company setup for the target (`references/data-access.md` Section 1.2). Apply the sector gate (`references/valuation-conventions.md` Section 1): for a bank, insurer or REIT the EV-based rows are not meaningful, so leave those keys null and say so.
 
 **Peers.** The peer set is owned by `/comps` (`references/valuation-conventions.md` Section 9).
-- If `reports/{TICKER}_comps.json` or `reports/{TICKER}_comps.html` exists and passes the reuse rule (`references/data-access.md` Section 7), use its peer set and say so.
+- If `reports/{TICKER}_comps.json` or `reports/{TICKER}_comps.html` passes the reuse rule (`references/data-access.md` Section 7), use its peer set and say so.
 - Otherwise build one the way `/comps` does: call `discover_companies(industry_id=...)` with the target's `industry_id`, choose 6-10 from that list by business model, size and growth profile, and label any out-of-industry addition with its reason (`references/data-access.md` Section 8.5).
 - A company Daloopa does not cover cannot be included: prices and fundamentals both need a `company_id`. Name it in the summary as a peer left out for lack of coverage.
 
@@ -44,15 +42,15 @@ Every definition comes from the shared references. Apply the same share basis, E
 
 - **Per quarter:** margins (gross, operating, net, FCF), YoY growth (revenue, EPS), EBITDA, levered FCF.
 - **At the latest quarter, on an LTM basis:** market cap, enterprise value, P/E, EV/EBITDA, EV/FCF, FCF yield, dividend yield, net debt, net debt ÷ EBITDA, interest coverage, shareholder yield, buyback yield.
-- **Price to sales.** The workbook has one sales-multiple row, labelled "P/S" (`price_to_sales`). Fill it with market cap ÷ LTM revenue, which is what the label says. `references/valuation-conventions.md` prefers EV/Sales: compute that too and give it in your summary.
-- **Not meaningful.** A multiple with a negative or near-zero denominator, or above the caps in `references/valuation-conventions.md` Section 4, is set to `null`, never a negative or extreme number, so the median ignores it.
+- **Price to sales.** The data has one sales-multiple row, labelled "P/S" (`price_to_sales`). Fill it with market cap ÷ LTM revenue, which is what the label says. `references/valuation-conventions.md` prefers EV/Sales: compute that too and give it in your summary.
+- **Not meaningful.** A multiple with a negative or near-zero denominator, or above the caps in `references/valuation-conventions.md` Section 4, is written as `null`, never as a negative or extreme number, so the median ignores it.
 - **Implied value of the target.** For P/E, EV/EBITDA, P/S and EV/FCF: peer median multiple × the target's LTM metric, through the EV bridge for the EV-based ones, ÷ diluted shares. Compute the peer medians yourself from the meaningful values, excluding the target, and use the median of the methods as `median_implied`.
 
-Not rendered in the workbook, so report them in your summary and do not spend effort formatting them for the workbook: multiples at past quarter-ends, the peer median multiple and target metric behind each implied price, beta, and a bottom-line statement.
+Not part of the data object, so report them in your summary and do not spend effort formatting them for the workbook: multiples at past quarter-ends, the peer median multiple and target metric behind each implied price, and a bottom-line statement.
 
 ## 4. Data Object: the Exact Contract
 
-The workbook builder reads only the keys and labels below. Anything else is ignored, except that every series under `financials`, `margins`, `growth` and `kpis` is dumped into the Raw Data tab. Define this object as a constant in the generation script.
+The script reads only the keys and labels below. Anything else is ignored without warning, except that every series under `financials`, `margins`, `growth` and `kpis` is dumped into the Raw Data tab.
 
 **Top level**
 
@@ -76,17 +74,19 @@ The workbook builder reads only the keys and labels below. Anything else is igno
 | `kpis` | `{KPI name: {period: value}}` |
 | `kpi_categories` | `{category: [KPI names]}`. `Segment Revenue` and `Growth KPIs` are ordered first on the Revenue Drivers tab; every KPI outside `Segment Revenue` appears on the Operating KPIs tab |
 
-Rules that follow from how the workbook formats cells:
+Rules that follow from how the script formats cells:
 - **Diluted EPS goes under the label `EPS`.** A series labelled "Diluted EPS" is not printed on the Financial Summary tab.
 - **Ratios are fractions.** Any label containing "margin", "growth", "yield", "rate", "retention" or "%" is formatted as a percentage, so write 0.423 for 42.3%. Do not give such a name to a series that is not a ratio.
 - **`forward_pe` and `beta` are null** unless a named source provides them (`references/data-access.md` Sections 2 and 3).
 - **Use the same KPI name for the same KPI across companies**, or the Operating KPIs tab will show it on separate rows.
 - **One unit for amounts** across all companies ($mm), stated in your summary.
-- Keep each value's citation alongside it in a parallel `sources` object per company (`{label: {period: id}}`). The workbook does not print it; it is what makes the numbers traceable.
+- Keep each value's citation alongside it in a parallel `sources` object per company (`{label: {period: id}}`). The script ignores it; it is what makes the numbers traceable.
+
+Save the data object, with each company's `sources`, to `reports/.tmp/{TICKERS}_comp_context.json`.
 
 ## 5. Check the Data
 
-A workbook hides errors a report would expose. Run the Final Checks in `references/design-system.md` that apply to a workbook (arithmetic, periods, labelled estimates, no placeholders) by asserting, in the generation script before any sheet is written:
+A workbook hides errors a report would expose. Run the Final Checks in `references/design-system.md` that apply to a workbook (arithmetic, periods, labelled estimates, no placeholders) by asserting, in the script that prepares the data:
 - Each multiple recomputes from its inputs, and market cap and EV follow the shared definitions for every company.
 - LTM figures equal the sum of the four quarters; margins and growth recompute from the series.
 - Segments sum to revenue per company and period, or the difference is carried as "Other / eliminations".
@@ -94,11 +94,11 @@ A workbook hides errors a report would expose. Run the Final Checks in `referenc
 - Each implied price foots: peer median × target metric, through the bridge, ÷ diluted shares.
 - Nulls appear only where the data does not exist or the multiple is not meaningful, and each is explained in the summary.
 
-Fix any failure in the data object. Do not offer a workbook with a known error; do not write the file while assertions fail, and report the failed assertions instead.
+Fix any failure and re-run the script. Do not render a workbook with a known error.
 
-## 6. Build and Verify the Workbook
+## 6. Render and Verify
 
-Generate the file directly using bundled spreadsheet tooling or Python (openpyxl) when available. Build the workbook from the data object, append the eight sheets below in this order, and save it to `reports/` (e.g., `reports/{TICKER}_model.xlsx`; for a multi-company workbook, `reports/{TICKERS}_comp_sheet.xlsx` is also acceptable) instead of triggering a browser download. Apply number formats through cell number format codes per `references/design-system.md` (percent for fractions, multiples with an "x" suffix, amounts in $mm). The peer median and mean on the Comp Summary tab are the only cells written as formulas (`=MEDIAN(...)`, `=AVERAGE(...)`) over the peer rows, excluding the target and any blank cell. Everything else is a value. Also show a preview of the Comp Summary tab in your response.
+Write a Python script (openpyxl) that embeds the data object from Section 4, builds the workbook and saves the `.xlsx` file under `reports/`, named `{TICKERS}_comp_sheet.xlsx`. If no spreadsheet library can run, say so and give the data and the source list in the response instead.
 
 The workbook has eight tabs:
 
@@ -113,19 +113,15 @@ The workbook has eight tabs:
 | Balance Sheet & Capital | Net debt, leverage, coverage and the yields, companies as columns |
 | Raw Data | Every series in the data object, per company |
 
-**Compare the workbook with the data object in the generation script:** every company and every expected row is present on each tab, and no row came out blank. A blank or absent row means a label is misspelled or a key is missing, so fix the data object and rebuild. Show the row counts per tab in your response.
-
-State in your summary what the workbook does not carry:
-- No citations and no formulas beyond the Comp Summary median and mean.
-- The firm name and a bottom-line statement are not in the workbook.
+**Compare the data object with the tab table, in the script, before the workbook is delivered:** every company and every expected row is present for each tab, and no row would come out blank. A blank or absent row means the data is wrong. Fix it and render again.
 
 ## 7. Output
 
-Give the user the path to the saved workbook, and give the summary the workbook cannot carry. Cite every figure you quote (`references/data-access.md` Section 4).
+Tell the user where the workbook and the data object with its citations were saved, and give the summary the workbook cannot carry. Cite every figure you quote (`references/data-access.md` Section 4).
 
 - **The bottom line**: one sentence on where the target trades against peers and whether its growth, margins and KPIs earn that position; the three figures it rests on; what would change the view.
 - **Positioning**: the target's rank on growth, margins and each multiple, including EV/Sales.
 - **Implied value**: the range across methods, with the peer median multiple and target metric behind each.
 - **Most differentiated KPIs**, positive or negative.
-- **Data gaps**: peers left out for lack of coverage, multiples shown as not meaningful, KPIs with sparse coverage, companies in another currency, the price date, and the workbook limits above that affected this workbook.
+- **Data gaps**: peers left out for lack of coverage, multiples shown as not meaningful, KPIs with sparse coverage, companies in another currency, the price date.
 - **Next steps**: two or three skills that follow from what the comp sheet shows (`references/data-access.md` Section 7).

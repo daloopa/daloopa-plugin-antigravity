@@ -24,7 +24,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "skills"
 KEEP = {"setup"}
-BODY_WARN_BYTES = 24_000  # Antigravity validation warns above this
+BODY_LIMIT_BYTES = 24_000  # Antigravity loads only the first 24,000 bytes of a SKILL.md
+BODY_TARGET_BYTES = 22_000  # leave headroom so small upstream edits do not overflow
 
 
 def closure(text: str, shared: dict[str, str]) -> set[str]:
@@ -38,6 +39,27 @@ def closure(text: str, shared: dict[str, str]) -> set[str]:
                 need.add(name)
                 todo.append(body)
     return need
+
+
+def split_oversize(text: str, refs: Path) -> str:
+    """Move the largest `## ` sections of an oversize skill into references/.
+
+    Antigravity silently drops everything past the limit, so the section stays
+    in the plugin as a file the skill is told to read at that step.
+    """
+    while len(text.encode()) > BODY_TARGET_BYTES:
+        parts = re.split(r"(?m)^(?=## )", text)
+        idx = max(range(1, len(parts)), key=lambda i: len(parts[i].encode()), default=None)
+        if idx is None or "(moved to references/" in parts[idx]:
+            break
+        heading, _, body = parts[idx].partition("\n")
+        slug = re.sub(r"[^a-z0-9]+", "-", heading.lower()).strip("-")
+        (refs / f"{slug}.md").write_text(f"# {heading[3:].strip()}\n{body}")
+        parts[idx] = (f"{heading}\n\nThe instructions for this step are in "
+                      f"`references/{slug}.md` (moved to references/ for length). "
+                      f"Read that file in full when you reach this step and follow it exactly.\n\n")
+        text = "".join(parts)
+    return text
 
 
 def main() -> None:
@@ -76,6 +98,7 @@ def main() -> None:
             text = text.replace(f"../{name}", f"\0{name}")
             text = re.sub(rf"(?<![\w/\0-]){re.escape(name)}", f"\0{name}", text)
         text = text.replace("\0", "references/")
+        text = split_oversize(text, refs)
         (dest / "SKILL.md").write_text(text)
 
         for ref in refs.rglob("*.md"):
@@ -88,9 +111,9 @@ def main() -> None:
         declared = re.search(r"^name:\s*(.+)$", front.group(1), re.M) if front else None
         if not declared or declared.group(1).strip() != skill.name:
             sys.exit(f"{skill.name}: frontmatter name must match the folder name")
-        if len(text.encode()) > BODY_WARN_BYTES:
-            print(f"  note: {skill.name}/SKILL.md is {len(text.encode()):,} bytes "
-                  f"(validation warns above {BODY_WARN_BYTES:,})")
+        if len(text.encode()) > BODY_LIMIT_BYTES:
+            sys.exit(f"{skill.name}/SKILL.md is still {len(text.encode()):,} bytes "
+                     f"after splitting (limit {BODY_LIMIT_BYTES:,})")
         built += 1
 
     print(f"Built {built} skills into {OUT}")

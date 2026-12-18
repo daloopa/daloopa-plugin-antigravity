@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "daloopa": {
+      "serverUrl": "https://mcp.daloopa.com/server/mcp"
+    },
+    "docs": {
+      "serverUrl": "https://docs.daloopa.com/mcp"
+    }
+  }
+}

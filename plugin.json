@@ -1,0 +1,27 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "daloopa",
+  "displayName": "Daloopa",
+  "description": "Cited equity research and banking workflows on Daloopa data: earnings reviews, DCF, comps, LBO and merger models, research notes and pitch decks.",
+  "version": "1.0.0",
+  "author": {
+    "name": "Daloopa",
+    "url": "https://daloopa.com"
+  },
+  "homepage": "https://daloopa.com",
+  "repository": "https://github.com/daloopa/daloopa-plugin-antigravity",
+  "license": "Apache-2.0",
+  "keywords": [
+    "finance",
+    "equity-research",
+    "investment-banking",
+    "earnings",
+    "valuation",
+    "daloopa"
+  ],
+  "suggestedPrompts": [
+    "Create a tearsheet for AAPL.",
+    "Review MSFT earnings and guidance.",
+    "Build a DCF valuation for NVDA."
+  ]
+}

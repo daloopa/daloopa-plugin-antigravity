@@ -1,14 +1,13 @@
 ---
 name: setup
-description: Verify the Daloopa MCP connection and show the available Daloopa analysis skills. Use when the user asks to set up, test or troubleshoot Daloopa, or asks what the Daloopa plugin can do.
+description: Verify the Daloopa MCP connection and show the available Daloopa analysis skills. Use when the user asks to set up, test or troubleshoot Daloopa, or asks what the Daloopa plugin can do. Don't use for running an analysis or answering a finance question; use the matching analysis skill instead.
 ---
 
 Walk the user through verifying their Daloopa plugin setup in Google Antigravity. Be conversational and helpful.
 
 ## Step 1: Verify MCP Connection
-This plugin connects to two Daloopa MCP servers, declared in the plugin's `mcp_config.json`:
-- **daloopa** (`mcp.daloopa.com/server/mcp`) - Financial data (fundamentals, KPIs, filings, stock prices, expert call transcripts)
-- **docs** (`docs.daloopa.com/mcp`) - Daloopa knowledgebase (API docs, how-tos, usage help)
+This plugin connects to one Daloopa MCP server, declared in the plugin's `mcp_config.json`:
+- **daloopa** (`mcp.daloopa.com/server/mcp`) - Financial data (fundamentals, KPIs, filings, stock prices, and expert call transcripts where enabled for the user's account)
 
 Run a quick test by calling `discover_companies` with a well-known ticker like "AAPL" to confirm the data server is connected and responding. Show the user the result.
 

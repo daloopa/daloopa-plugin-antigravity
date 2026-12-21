@@ -1,6 +1,6 @@
 ---
 name: reverse-dcf
-description: Reverse DCF showing the growth, margins, and duration the current stock price implies
+description: "Reverse DCF showing the growth, margins and duration that the current stock price implies. Use when asked what is priced in or what expectations the market is embedding. Don't use for a forward intrinsic value estimate (dcf), peer multiples (comps), or scenario cases (bull-bear)."
 ---
 
 Build a reverse DCF (market-implied expectations analysis) for the company named in the user's request. If no ticker or company is provided, ask for one before proceeding.

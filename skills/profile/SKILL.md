@@ -1,6 +1,6 @@
 ---
 name: profile
-description: Pitch-book company profile pages — one print-ready landscape slide per company
+description: "Pitch-book company profile pages: one print-ready landscape slide per company with business description, financials and key facts. Use when asked for a company profile slide or profiles for a list of companies. Don't use for a multi-slide pitch deck (ib-deck), a one-page analyst snapshot (tearsheet), or a research report (research-note)."
 ---
 
 Build pitch-book company profiles for the company or companies named in the user's request. If no ticker or company is provided, ask for one before proceeding.

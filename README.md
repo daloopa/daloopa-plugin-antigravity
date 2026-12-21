@@ -16,10 +16,9 @@ agy plugin validate --strict .
 agy plugin install .
 ```
 
-The plugin connects to two Daloopa MCP servers, declared in `mcp_config.json`:
+The plugin connects to one Daloopa MCP server, declared in `mcp_config.json`:
 
 - `daloopa` (`https://mcp.daloopa.com/server/mcp`): financial data. On first use Antigravity opens a browser window for Daloopa sign-in. No API key is needed.
-- `docs` (`https://docs.daloopa.com/mcp`): the Daloopa knowledge base. No sign-in.
 
 ## Getting Started
 
@@ -113,7 +112,7 @@ Every Daloopa-sourced financial figure should include a citation link back to th
 
 ## Privacy
 
-The plugin sends requests to Daloopa's MCP servers under your Daloopa account. See the [Daloopa Privacy Policy](https://daloopa.com/privacy-policy) and the [privacy and data collection disclosure for MCP access](https://docs.daloopa.com/docs/daloopa-privacy-and-data-collection-disclosure-for-mcp-access).
+The plugin sends requests to Daloopa's MCP server under your Daloopa account. See the [Daloopa Privacy Policy](https://daloopa.com/privacy-policy) and the [privacy and data collection disclosure for MCP access](https://docs.daloopa.com/docs/daloopa-privacy-and-data-collection-disclosure-for-mcp-access).
 
 ## How This Repo Is Built
 

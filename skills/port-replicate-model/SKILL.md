@@ -1,11 +1,11 @@
 ---
 name: port-replicate-model
-description: Replicate an existing model/template for a new company, linked to the user's data tab
+description: "Replicate an existing Excel model or template for a new company, keeping the user's layout and linking it to their data tab. Use when the user supplies a workbook and asks to port, copy or roll it to another ticker. Don't use for building a model with no template (build-model), repairing a model (fix-debug-audit), or a multi-company comp workbook (comp-sheet)."
 ---
 
 Replicate an existing Excel model or template for the company named in the user's request. If no ticker or company is provided, ask for one before proceeding.
 
-**Before starting, read `references/data-access.md` for data access methods, `references/modeling-conventions.md` for the cardinal rule (conform to the user's style) and the linkage a model should follow, and `../fix-debug-audit/references/model-checks.md` for the checks used to verify the port.**
+**Before starting, read `references/data-access.md` for data access methods, `references/modeling-conventions.md` for the cardinal rule (conform to the user's style) and the linkage a model should follow, and `references/model-checks.md` for the checks used to verify the port.**
 
 The common real ask is not "build from scratch" — it's *"make my model for company A work for company B"* and *"link the historicals to the DATA tab I already pulled."* This skill covers both, because they almost always come together. Match the template's structure, formatting and formula logic exactly; swap only the company's data, segments and KPIs.
 

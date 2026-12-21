@@ -1,6 +1,6 @@
 ---
 name: credit
-description: Credit and capital structure analysis — debt stack, maturity wall, leverage, coverage, and refinancing risk
+description: "Credit and capital structure analysis: debt stack, maturity wall, leverage, coverage and refinancing risk. Use when asked about a company's debt, liquidity, covenants headroom or ability to refinance. Don't use for a buyout returns model (lbo), buyback and dividend policy (capital-allocation), or accounting quality (forensic)."
 ---
 
 Perform a credit and capital-structure analysis for the company named in the user's request. If no ticker or company is provided, ask for one before proceeding.

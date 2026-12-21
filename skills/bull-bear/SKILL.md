@@ -1,6 +1,6 @@
 ---
 name: bull-bear
-description: Bull/bear/base case scenario framework for a given company
+description: "Bull, base and bear case scenario framework for one public company, with drivers and a value for each case. Use when asked for scenarios, upside and downside cases, or a risk/reward view. Don't use for tracking an existing thesis quarter by quarter (thesis-tracker), a single-case intrinsic valuation (dcf), or a full written report (research-note)."
 ---
 
 Build a bull/bear/base case scenario framework for the company named in the user's request. If no ticker or company is provided, ask for one before proceeding.

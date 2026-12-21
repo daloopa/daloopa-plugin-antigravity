@@ -215,6 +215,8 @@ If it exists:
 
 ## Section 7: Skill Map — Reuse and Next Steps
 
+Skills are referred to as `/name` in these files. When suggesting a next step to the user, phrase it as a request they can type (for example "Run a reverse DCF on AAPL").
+
 Skills are building blocks. Three rules keep them consistent with each other.
 
 **Reuse.** Before recomputing something another skill owns, check `reports/` for that skill's output on the same ticker. Reuse it only if it is less than 30 days old and covers the same `latest_calendar_quarter`. Read the figures from the JSON sidecar the skill wrote next to its HTML (`reports/{TICKER}_{skill}.json`) when one exists, and otherwise from the report itself. Say in the new report which figures came from which existing output, and link to it. If nothing reusable exists, compute a compact version inline and point the reader to the owning skill. This is the only statement of the reuse rule: skills refer to it rather than restating the conditions.

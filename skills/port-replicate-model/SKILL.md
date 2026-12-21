@@ -7,25 +7,23 @@ Replicate an existing Excel model or template for the company named in the user'
 
 **Before starting, read `references/data-access.md` for data access methods, `references/modeling-conventions.md` for the cardinal rule (conform to the user's style) and the linkage a model should follow, and `../fix-debug-audit/references/model-checks.md` for the checks used to verify the port.**
 
-If the Daloopa MCP tools are unavailable, tell the user to run the setup skill and stop.
-
 The common real ask is not "build from scratch" — it's *"make my model for company A work for company B"* and *"link the historicals to the DATA tab I already pulled."* This skill covers both, because they almost always come together. Match the template's structure, formatting and formula logic exactly; swap only the company's data, segments and KPIs.
 
 ## Inputs
 
 | Input | Form | Required |
 |---|---|---|
-| `TICKER` | The **new** company's ticker, first word of the arguments | Yes — ask if missing |
-| `instructions` | Free text after the ticker | No |
+| `TICKER` | The **new** company's ticker, the first company named in the user's request | Yes — ask if missing |
+| `instructions` | Free text in the user's request after the ticker | No |
 
-Instructions can name tabs ("follow `TNL Model`, build in `HGV`", "use Sheet1 as the source data"), set limits ("only change the grey hardcoded cells"), call out incidental references ("update the ticker in B2 and the Thesis tab"), or name a workbook. Anything named there overrides detection.
+Instructions can name tabs ("follow `TNL Model`, build in `HGV`", "use Sheet1 as the source data"), set limits ("only change the grey hardcoded cells"), call out incidental references ("update the ticker in B2 and the Thesis tab"), or name the workbook. Anything named there overrides detection.
 
-Examples: `/port-replicate-model HGV` · `/port-replicate-model USB only change the grey cells` · `/port-replicate-model SHW the computer crashed, continue the SHW tab`
+Examples: "Replicate my model for HGV" · "Replicate my model for USB, only change the grey cells" · "Replicate my model for SHW, the computer crashed, continue the SHW tab"
 
 ## Step 0 — Resolve and Announce
 
-1. **Workbook.** The workbook the user uploaded or attached. If none was provided, ask for it.
-2. **Sheets.** Read the uploaded workbook in code and list each sheet's used range, cell mix (input / formula / text), whether it's blank, and which sheets its formulas read from. For every cell capture: formula vs typed value, formula text, last calculated value, number format, font, fill, and hyperlink (a `daloopa.com/src/{id}` link carries the fundamental ID). Carry any warning (charts, pivots, external links) into the announce line.
+1. **Workbook.** The workbook the user uploaded, attached, or given as a file path. If none, ask for it.
+2. **Sheets.** Read the uploaded workbook in code — each sheet's used range, cell mix (input / formula / text), whether it's blank, and which sheets its formulas read from.
 3. **Detect the roles** (instructions override every one):
    - **Data tab** — a sheet named `DATA`, `Daloopa`, `Input` or `Sheet1`, or a mostly-input sheet that the model sheet reads from. May not exist.
    - **Source (template)** — the populated model sheet: most formula cells, not the data tab.
@@ -40,12 +38,12 @@ Examples: `/port-replicate-model HGV` · `/port-replicate-model USB only change 
 5. **Announce** in one line, e.g.:
    > *Workbook `TNL_HGV.xlsx` · source `TNL Model` → target `HGV` (blank) · data: link to `DATA` · mode: build · new company HGV (Hilton Grand Vacations)*
 
-   Continue to Steps 1–3 (reading only), then wait for approval at Step 4 before proposing any changes.
+   Continue to Steps 1–3 (reading only), then wait for approval at Step 4 before writing anything.
 
 ## Step 1 — Study the Template
 
-Read the source sheet's used range in code (sub-ranges for very large sheets) and capture, exhaustively:
-- **Structure:** section order, row labels, subtotal rows, the period header rows, the actual→forecast boundary, and how tabs reference each other (trace exactly which data-tab cells the source reads from its formulas).
+Read the source sheet in code (the used range; sub-ranges for very large sheets). For each cell capture formula vs typed value, formula text, last calculated value, number format, font, fill and hyperlink (a `daloopa.com/src/{id}` link carries the fundamental ID). Capture, exhaustively:
+- **Structure:** section order, row labels, subtotal rows, the period header rows, the actual→forecast boundary, and how tabs reference each other (the source's formulas show exactly which data-tab cells it reads).
 - **Formula logic:** which cells are formulas vs typed; how historicals are sourced (linked to the data tab by `INDEX/MATCH` or direct refs, or typed); how the statements link; the forecast formulas.
 - **Formatting and conventions:** fonts, fills, number formats, colour semantics, column widths, freeze panes — per `references/modeling-conventions.md` Section 2. If formatting can't be read, say so and use Section 5 defaults; never invent a style.
 
@@ -68,58 +66,51 @@ Match the template's choice, and honour where the user already staged data:
 - **Stage data first, then link.** If the data tab holds the *old* company's data or none for the new one:
   - `in-place`: refresh the data tab itself with the new company's figures.
   - `build`: the template still needs its own data, so create a new data tab `DATA_{TICKER}` with the same layout as the existing one and link the target to it.
-  Write each figure from `get_company_fundamentals`; if the existing data tab's cells carry Daloopa links, give the new cells links too (`https://daloopa.com/src/{id}`). Never link to data that isn't there yet.
+  Write each figure from `get_company_fundamentals`; if the existing data tab's cells carry Daloopa links, give the new cells links too (in the Link column: `https://daloopa.com/src/{id}`). Never link to data that isn't there yet.
 - **Write values directly** into the model only when there is no data tab to link to, or the template types its actuals.
 - **Keep the template's typed-vs-formula pattern:** if it types grey historical cells and formulas everything else, do the same. Forecast columns stay formulas.
 
 ## Step 4 — Present the Plan and Wait
 
-Before proposing any changes, show:
+Before writing anything, show:
 - The announce line (Step 0) — the user can correct any detected role here.
 - **Line mapping table:** template label → new company series (with a sample value and citation) → treatment (link / write / formula / blank). Mark every **added** and **removed** row.
 - **Data sourcing:** link vs write, and which data tab (existing, refreshed, or new `DATA_{TICKER}`).
 - **Conventions to replicate** — observed vs defaulted.
 - Limits honoured (e.g. "only grey cells") and incidental references to update.
 
-Wait for approval. Apply any corrections, then build the change list.
+Wait for approval. Apply any corrections, then build.
 
-## Step 5 — Build the Change List
+## Step 5 — Build into the Target
 
-Assemble one change list, in this order:
-1. **Target sheet** — `build` with a missing target: a new sheet named for the ticker placed after the source, with the source's column widths, row heights and freeze panes noted as instructions for the user.
+Assemble one change list table (Cell | Current | New | Link | Reason) that the user applies in Excel, which keeps their formatting. Link carries the `https://daloopa.com/src/{id}` citation for any cell that takes a Daloopa value; the cell gets it as a hyperlink only where Step 3 says the new cells get links. Order it as follows:
+1. **Target sheet** — `build` with a missing target: add a sheet named for the new ticker after the template; then copy the template's column widths, row heights and freeze panes.
 2. **Data tab** — new `DATA_{TICKER}` or the refreshed one: labels, period headers, figures.
-3. **Formatting** — the template's formats to apply onto the target's ranges, block by block so added/removed rows line up (a row added for a new segment copies the format of its sibling row).
+3. **Formatting** — copy the template's formats from its ranges onto the target's, block by block so added/removed rows line up (a row added for a new segment copies the format of its sibling row).
 4. **Labels, values, formulas** — every formula re-pointed to the new company's data, never the template's.
 5. **Incidental references** the user called out (ticker in a header cell, a "Thesis" tab cell).
 
-Cover the **target only** (plus the data tab from Step 3). In `in-place` with a limit like "only grey cells", touch nothing else.
+Write into the **target only** (plus the data tab from Step 3). In `in-place` with a limit like "only grey cells", touch nothing else.
 
-**Inserting rows in place:** existing formulas do not shift when rows are inserted. In `in-place`, put an added row in an empty row inside its section if one exists; otherwise list it as a manual step ("insert a row below row 24 for *Rental revenue*, then …") rather than shifting the sheet.
+**Inserting rows in place:** in `in-place`, put an added row in an empty row inside its section if one exists; otherwise list it as a manual step ("insert a row below row 24 for *Rental revenue*, then …") rather than shifting the sheet.
 
-**Primary output — change list table.** Present every change as a table the user applies in Excel, which keeps their formatting:
-
-| Cell | Current | New | Reason |
-|---|---|---|---|
-
-Group the rows by sheet (target, then data tab) in the order above. The original workbook is never modified.
-
-**Optional — generated workbook file.** After the change list, offer to generate the resulting `.xlsx` file directly, using bundled spreadsheet tooling or Python (openpyxl) when available, applying the change list to a copy of the uploaded workbook and saving it to `reports/` (e.g., `reports/{TICKER}_model.xlsx`) instead of triggering a browser download. Warn the user if the tooling used drops cell styles when rewriting a file, and label the file prominently **"Values/formulas only — formatting may be lost"** in that case. Never present the generated file as the main output; the change list table is the deliverable.
+After the change list, offer an optional workbook: write a Python script (openpyxl) that opens the user's workbook from the path given, applies the change list and saves a new copy to `reports/{stem}_port_{YYYYMMDD}{ext}`, where `{stem}` is the input file's name without its extension and `{ext}` is the input's own extension (`.xlsx` or `.xlsm`). Never write to the input file's path. If no spreadsheet library can run, say so; the change list above is the deliverable. Label the file 'Generated copy: check charts, pivots and images'. openpyxl keeps cell values, formulas, fonts, fills and number formats, but drops charts, images and pivot tables, drops VBA unless the file is opened with keep_vba=True, and saves formulas without calculated values, so the user opens the file in Excel to recalculate. For the same reason, verify formula rows against values computed in the script rather than by reading the saved file back. Never present the generated file as the main output; the change list is the main output.
 
 ## Step 6 — Verify
 
-1. **No leftover template references:** scan the formulas in the change list for the target sheet — no reference to the template company's data rows or tab remains (unless the template linked there on purpose, e.g. a shared assumptions tab).
-2. **Spot-check linked historicals:** for 3–5 key rows (revenue, operating income, a KPI), recompute what each linked cell resolves to from the data in the change list and confirm it equals the new company's Daloopa figure.
-3. **Recompute the checks yourself** (`model-checks.md`): the template's own check rows (balance check, tie-outs), statement footing, and segment sum vs total revenue. Recompute every affected check from the workbook's values and the change list, and state the expected value of each — e.g. *"HGV!F95 (balance check) should read 0.0 in every column."* The user confirms each in Excel after applying the changes; a mismatch means a broken reference from the port — fix the change list before reporting.
+1. **No leftover template references:** read the target's formulas in code — no reference to the template company's data rows or tab remains (unless the template linked there on purpose, e.g. a shared assumptions tab).
+2. **Spot-check linked historicals:** for 3–5 key rows (revenue, operating income, a KPI), recompute what each linked cell resolves to from the data written in Step 5 and confirm it equals the new company's Daloopa figure.
+3. **Recompute the checks yourself** (`model-checks.md`): the template's own check rows (balance check, tie-outs), statement footing, and segment sum vs total revenue. State the expected value of each — e.g. *"HGV!F95 (balance check) should read 0.0 in every column."*
+4. **Recompute every affected check** from the workbook's values and state its expected value. The user confirms these in Excel after applying the change list; a mismatch means a broken reference from the port.
 
 ## Output
 
 Tell the user:
-- The change list table (Cell | Current | New | Reason), and that the original workbook is unchanged.
+- The change list table, for the user to apply in Excel; if the optional script ran, the path of the saved copy (the original is unchanged).
 - The shape, source → target, and data sourcing used.
 - **Every structural change:** rows added/removed for reporting differences, a new data tab, manual steps left.
-- The check results: the expected value of each check for the user to confirm in Excel.
+- The check results: the expected value of each, for the user to confirm in Excel.
 - Anything not done (unresolved series, unreported periods left blank) and why.
-- Any warning from reading the workbook (charts, pivots, external links that may not have survived).
 
 All Daloopa figures cited in the reply use the citation format: [$X.XX million](https://daloopa.com/src/{id})
 

@@ -1,15 +1,13 @@
 ---
 name: ib-deck
-description: Generate an institutional-grade investment banking pitch deck (self-contained HTML, print to PDF from a browser)
+description: Generate an institutional-grade investment banking pitch deck (HTML → PDF)
 ---
 
 Build an institutional-grade pitch deck for the company named in the user's request. If no ticker or company is provided, ask for one before proceeding.
 
 **Before starting, read `references/data-access.md` (tools, citations, reuse, firm attribution), `references/design-system.md` (palette, number formats, analytical voice, final checks), `references/valuation-conventions.md` (every valuation definition and the sidecar format), `references/metrics-definitions.md` (definitions, pull windows) and `references/kpi-taxonomy.md`, then this skill's `references/slide-templates.md`, `references/financial-components.md` and `references/ib-advisory-patterns.md`.** The shared files define the analysis; the reference files define the slides.
 
-If the Daloopa MCP tools are unavailable, tell the user to run the setup skill and stop.
-
-The deliverable is a self-contained HTML deck, presented directly to the user as the final output. It uses the `<style>` block from `references/report-template.html` and the rules in `references/design-system.md`, plus the slide CSS in `references/slide-templates.md`. If the user needs a PDF, they open the HTML in a browser and print to PDF (page size 1280 × 720px, margins none, background graphics on).
+The deliverable is a self-contained HTML deck (`reports/{TICKER}_deck.html`) rendered to PDF (`reports/{TICKER}_deck.pdf`) by `infra/deck_renderer.py` (project repo only; needs Chrome or Chromium). Without the renderer, the HTML is the deliverable.
 
 A deck assembles analyses that other skills own. It presents an analytical view. It is not a fairness opinion, and it is not legal or investment advice: if the user asks for either, say this skill produces analysis materials only.
 
@@ -27,7 +25,7 @@ Settle these from the request, asking only for what cannot be inferred:
 
 Run the standard company setup (`references/data-access.md` Section 1.2) and the sector gate (`references/valuation-conventions.md` Section 1). The gate decides which valuation slides the deck can have; say which methods were dropped.
 
-**Read sidecars first, if they exist** (`references/data-access.md` Section 7, `references/valuation-conventions.md` Section 12). If `knowledge/{TICKER}/` or `reports/{TICKER}_*.json` exist, list the sidecars and identify each by its `skill` field: football-field, dcf, comps, precedent-transactions, sotp, lbo, bull-bear, buyer-universe, capital-allocation and, for the activist category, activism. A reusable sidecar supplies its slide: take its figures and footnote the slide's source. If none exist, build the slides from the data pulled below. Before placing two methods on one slide, confirm their price date, share count and bridge agree; restate or leave out one that does not. The comps analysis owns the peer set: reuse it when present.
+**Read sidecars first** (`references/data-access.md` Section 7, `references/valuation-conventions.md` Section 12). List `reports/{TICKER}_*.json` and identify each sidecar by its `skill` field: football-field, dcf, comps, precedent-transactions, sotp, lbo, bull-bear, buyer-universe, capital-allocation and, for the activist category, activism. A reusable sidecar supplies its slide: take its figures and footnote the slide's source. Before placing two methods on one slide, confirm their price date, share count and bridge agree; restate or leave out one that does not. `/comps` owns the peer set: reuse it.
 
 **Pull what the sidecars do not cover:**
 - Financial summary: five fiscal years as annual periods plus the last eight quarters. Run the year-to-date cash-flow check on the first cash-flow pull (`references/metrics-definitions.md` Section 2).
@@ -38,7 +36,7 @@ Run the standard company setup (`references/data-access.md` Section 1.2) and the
 
 ## Phase 3 — Analysis
 
-For anything a sidecar did not supply, compute the compact version per `references/valuation-conventions.md`, doing the arithmetic yourself from the pulled data, and say on the slide that it is a compact version, naming the skill that produces the full one:
+For anything a sidecar did not supply, compute the compact version per `references/valuation-conventions.md` and say on the slide that it is a compact version, naming the skill that produces the full one:
 - **DCF**: unlevered FCF, WACC, mid-year discounting, both terminal-value methods, bridge to equity, sensitivity grid.
 - **Trading comps**: the peer set, LTM multiples with NM rules, median and interquartile range, implied values.
 - **Scenarios**: bear, base and bull, each a 12-month value per share with its key assumptions and a probability; the probability-weighted value; which scenario the current price implies.
@@ -50,7 +48,7 @@ Present an honest analytical view. If the valuation is stretched, growth is slow
 
 ## Phase 4 — Build
 
-Write one HTML file using the base CSS and slide templates in `references/slide-templates.md` and the components in `references/financial-components.md`. Where supporting spreadsheet outputs are needed, generate the file directly using bundled spreadsheet tooling or Python (openpyxl) when available, saving outputs to `reports/` (e.g., `reports/{TICKER}_model.xlsx`) instead of triggering browser downloads.
+Write one HTML file using the base CSS and slide templates in `references/slide-templates.md` and the components in `references/financial-components.md`.
 
 **Default deck (14 slides).** Adapt to the purpose; the numbers match the templates.
 
@@ -74,17 +72,18 @@ Write one HTML file using the base CSS and slide templates in `references/slide-
 **Rules:**
 - **Type.** Only the six sizes in `references/slide-templates.md` (32, 24, 18, 14, 12, 11px). Nothing smaller than 11px, and no ad-hoc sizes.
 - **Density with a budget.** A content slide carries two or three data elements. A table has at most 18 rows and 10 data columns. What does not fit goes to an appendix slide; text is never shrunk and a table is never left to run off the slide.
-- **Self-contained.** No external images, fonts, stylesheets or scripts. Charts are the CSS and inline-SVG components, with geometry (bar heights, offsets, axis positions) calculated by you from the values in the table on the same slide. Check that waterfall steps foot from the first bar to the last. Where a chart is not possible, use a formatted table.
+- **Self-contained.** No external images, fonts, stylesheets or scripts. Charts are the CSS and inline-SVG components, with geometry computed by script from the values in the table on the same slide. A PNG is allowed only as an embedded base64 `data:` URI. The renderer runs Chrome with its sandbox disabled, so the page must load nothing from the network.
 - **Citations** per `references/data-access.md` Section 4: reported figures are links; computed values are marked "(calc.)"; each slide ends with a source line; web facts name publication and date.
 - **Labels.** Calendar-period labels on peer slides, fiscal labels on target-only slides. Every assumption and default is labelled as one.
 - **Footer** on every content slide, as specified in the templates.
 - Each slide is `<div class="slide">`, 1280 × 720px, with `@page` set to the same size.
 
-## Phase 5 — Overflow Check and Delivery
+## Phase 5 — Overflow Check and Render
 
-A slide clips anything beyond 720px without warning, so check before delivering.
+A slide clips anything beyond 720px without warning, so check before rendering.
 
-1. **Overflow check.** Add this as the last element of the body, so that any slide whose content is clipped is flagged when the file is opened in a browser:
+1. Save the HTML to `reports/{TICKER}_deck.html`.
+2. **Overflow check.** Add this as the last element of the body:
 
 ```html
 <script>
@@ -96,8 +95,8 @@ document.querySelectorAll('.slide').forEach(function (s, i) {
 </script>
 ```
 
-   Review every slide against the budget in Phase 4: row and column counts, at most two components side by side, and text length. Move rows or a component to an appendix slide wherever a slide would exceed its budget. If a browser tool is available, load the HTML and search the resulting DOM for `data-overflow`, move content to the appendix and repeat until there are none. If no browser is available, apply the budget strictly and tell the user the overflow check was not run.
-2. **Deliver.** Present the complete HTML deck directly as the final deliverable. Tell the user to open it in a browser and print to PDF if they need a PDF.
+   If Chrome or Chromium is available, run it headless with `--dump-dom` on the file and search the output for `data-overflow`: each match is a slide whose content is clipped. Move rows or a component to an appendix slide and repeat until there are none. If no browser is available, apply the budget in Phase 4 strictly and tell the user the overflow check was not run.
+3. Render: `python infra/deck_renderer.py --input reports/{TICKER}_deck.html --output reports/{TICKER}_deck.pdf`. Confirm the PDF exists and its page count equals the slide count. If rendering fails or times out, report the error; the HTML remains usable in a browser.
 
 ## Phase 6 — Final Checks
 
@@ -111,7 +110,7 @@ Apply the Final Checks in `references/design-system.md`, and for a deck in parti
 ## Output
 
 Tell the user:
-- That the HTML deck is the deliverable, and that they can open it in a browser and print to PDF if they need a PDF
+- Where the PDF and the HTML were saved (or that only the HTML was produced, and why)
 - The conclusion in one sentence, then two or three sentences of support and the valuation range
 - How many slides, which reused an existing report, which analyses are compact versions, and which methods the sector gate dropped
 - Whether the overflow check ran

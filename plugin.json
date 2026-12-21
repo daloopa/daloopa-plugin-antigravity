@@ -23,5 +23,6 @@
     "Create a tearsheet for AAPL.",
     "Review MSFT earnings and guidance.",
     "Build a DCF valuation for NVDA."
-  ]
+  ],
+  "logo": "assets/logo.png"
 }

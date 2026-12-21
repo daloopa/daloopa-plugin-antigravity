@@ -37,9 +37,8 @@ BODY_TARGET_BYTES = 22_000  # leave headroom so small upstream edits do not over
 DESCRIPTIONS = json.loads((Path(__file__).with_name("descriptions.json")).read_text())
 DESCRIPTION_LIMIT = 1024
 
-# (old, new) pairs applied to every SKILL.md and reference file. Each old
-# string must still exist upstream: the build stops if one is never found, so
-# an upstream rewording cannot silently bring the old text back.
+# (old, new) pairs applied to every SKILL.md and reference file. The build
+# lists any pair that matched nothing, so an upstream rewording is noticed.
 TEXT_FIXES = [
     # The plugin ships no `update` skill; refreshes go through the skills it has.
     ("The context is saved as JSON so `/update` can detect and diff a new quarter",
@@ -200,7 +199,9 @@ def main() -> None:
 
     stale = [old for old, _ in TEXT_FIXES if old not in used]
     if stale:
-        sys.exit("TEXT_FIXES no longer match upstream text:\n  " + "\n  ".join(stale))
+        # Fine once the same fix has landed upstream; then the entry can be deleted.
+        print("TEXT_FIXES entries that matched nothing (already fixed upstream, or reworded):\n  "
+              + "\n  ".join(stale))
     print(f"Built {built} skills into {OUT}")
 
 

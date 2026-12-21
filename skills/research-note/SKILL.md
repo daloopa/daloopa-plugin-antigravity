@@ -1,13 +1,13 @@
 ---
 name: research-note
-description: Generate a professional HTML research note
+description: "Generate a professional HTML research note on one public company: thesis, financial analysis, valuation, risks and monitoring. Use when asked for a research note, report or write-up on a company. Don't use for a one-page snapshot (tearsheet), a note plus Excel model together (initiate), a single-quarter analysis (earnings-review), or a pitch deck (ib-deck)."
 ---
 
 Generate a professional research note for the company named in the user's request. If no ticker or company is provided, ask for one before proceeding.
 
 **Before starting, read `references/data-access.md` (tools, citations, reuse), `references/design-system.md` and `references/report-template.html` (format, charts, final checks), `references/valuation-conventions.md` (share count, enterprise value, multiples, free cash flow, discounting), `references/metrics-definitions.md` (ratio definitions, pull windows, filing sections), `references/earnings-methods.md` (guidance pairing, earnings dates) and `references/kpi-taxonomy.md` (operating KPIs).** Those files define every shared rule. This skill states only what is specific to the note.
 
-The note is a styled HTML file, `reports/{TICKER}_research_note.html`. Work through the phases in order, building one context object. The context is saved as JSON so `/update` can detect and diff a new quarter, and the note is written from it by a script. A Word version is produced only if the user asks (Phase K).
+The note is a styled HTML file, `reports/{TICKER}_research_note.html`. Work through the phases in order, building one context object. The context is saved as JSON so a later `/research-note` run can detect and diff a new quarter, and the note is written from it by a script. A Word version is produced only if the user asks (Phase K).
 
 **Context content is of two kinds.** The note prints only the keys in the Context Key Checklist (Phase K). Everything else in the JSON (`financials`, `kpis`, `segments`, `guidance`, `capital_allocation`, `dcf`, `comps`, `risks`, `charts`) is working data, kept so the numbers can be audited and diffed. Store every reported value as `{"value": ..., "id": ...}` so its citation survives. This shape is for the note's context only: `infra/excel_builder.py` needs plain numbers and cannot read this file (see `/build-model`).
 
@@ -181,7 +181,7 @@ Keys the note prints. Narrative keys are strings, table keys are lists of row ob
 | Valuation | `has_dcf`, `dcf_summary`, `has_comps`, `comps_commentary`, `comps_table` |
 | Risks and monitoring | `risks_summary`, `risks_table`, `monitoring_quantitative`, `monitoring_qualitative` |
 | Close | `appendix_content`, `next_steps` |
-| For `/update` | `data_through`, `periods`, `fiscal_labels`, `fiscal_year_end`, `currency`, `price_currency`, `adr_ratio` |
+| For a later refresh | `data_through`, `periods`, `fiscal_labels`, `fiscal_year_end`, `currency`, `price_currency`, `adr_ratio` |
 
 Period tables use `{metric, "<period label>": ...}` rows with the same labels in every table. A table's default source line can be replaced with `<table_key>_source`.
 

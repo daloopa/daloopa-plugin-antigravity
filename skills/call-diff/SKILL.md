@@ -1,6 +1,6 @@
 ---
 name: call-diff
-description: Quarter-over-quarter diff of management language, disclosures, and tone, cross-checked against the numbers
+description: "Quarter-over-quarter diff of management language, disclosures and tone on earnings calls, cross-checked against the reported numbers. Use when asked what changed in what management said between two quarters. Don't use for a full results analysis (earnings-review), guidance accuracy over time (guidance-tracker), or expert network interviews (expert-synthesis)."
 ---
 
 Build a quarter-over-quarter diff of management's language and disclosures for the company named in the user's request. If no ticker or company is provided, ask for one before proceeding.

@@ -1,6 +1,6 @@
 ---
 name: ib-deck
-description: Generate an institutional-grade investment banking pitch deck (HTML → PDF)
+description: "Generate an investment banking pitch deck for a company as a self-contained HTML deck, with PDF where a renderer is available. Use when asked for a pitch deck, pitch book or banker presentation of several slides. Don't use for one profile slide per company (profile), a one-page overview (tearsheet), or a written research report (research-note)."
 ---
 
 Build an institutional-grade pitch deck for the company named in the user's request. If no ticker or company is provided, ask for one before proceeding.
@@ -72,7 +72,7 @@ Write one HTML file using the base CSS and slide templates in `references/slide-
 **Rules:**
 - **Type.** Only the six sizes in `references/slide-templates.md` (32, 24, 18, 14, 12, 11px). Nothing smaller than 11px, and no ad-hoc sizes.
 - **Density with a budget.** A content slide carries two or three data elements. A table has at most 18 rows and 10 data columns. What does not fit goes to an appendix slide; text is never shrunk and a table is never left to run off the slide.
-- **Self-contained.** No external images, fonts, stylesheets or scripts. Charts are the CSS and inline-SVG components, with geometry computed by script from the values in the table on the same slide. A PNG is allowed only as an embedded base64 `data:` URI. The renderer runs Chrome with its sandbox disabled, so the page must load nothing from the network.
+- **Self-contained.** No external images, fonts, stylesheets or scripts. Charts are the CSS and inline-SVG components, with geometry computed by script from the values in the table on the same slide. A PNG is allowed only as an embedded base64 `data:` URI. The deck must open and print correctly offline, so the page loads nothing from the network.
 - **Citations** per `references/data-access.md` Section 4: reported figures are links; computed values are marked "(calc.)"; each slide ends with a source line; web facts name publication and date.
 - **Labels.** Calendar-period labels on peer slides, fiscal labels on target-only slides. Every assumption and default is labelled as one.
 - **Footer** on every content slide, as specified in the templates.
@@ -96,7 +96,7 @@ document.querySelectorAll('.slide').forEach(function (s, i) {
 ```
 
    If Chrome or Chromium is available, run it headless with `--dump-dom` on the file and search the output for `data-overflow`: each match is a slide whose content is clipped. Move rows or a component to an appendix slide and repeat until there are none. If no browser is available, apply the budget in Phase 4 strictly and tell the user the overflow check was not run.
-3. Render: `python infra/deck_renderer.py --input reports/{TICKER}_deck.html --output reports/{TICKER}_deck.pdf`. Confirm the PDF exists and its page count equals the slide count. If rendering fails or times out, report the error; the HTML remains usable in a browser.
+3. Deliver: the HTML file is the standalone output, and the user can print it to PDF from a browser. Only if `infra/deck_renderer.py` exists (project repo only), also render `python infra/deck_renderer.py --input reports/{TICKER}_deck.html --output reports/{TICKER}_deck.pdf` and confirm the PDF's page count equals the slide count. If the script is absent or rendering fails, say so and deliver the HTML.
 
 ## Phase 6 — Final Checks
 

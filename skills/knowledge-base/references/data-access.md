@@ -40,7 +40,7 @@ If you see the Daloopa MCP tools below in your tool list, MCP is available.
 
 **Period parameters.** `discover_company_series` and `get_company_fundamentals` take `calendar_periods` (`"2025Q4"`, or `"2025FY"` for annual). `search_documents` takes `calendar_quarters` (quarters only). Always pass calendar periods: fiscal labels such as "FQ2'25" are misread.
 
-**If MCP is not available**, tell the user to run the setup skill or verify that the Daloopa MCP servers are enabled.
+**If MCP is not available**, tell the user to run the setup skill or verify that the Daloopa MCP server is enabled.
 
 ## Section 1.2: Standard Company Setup
 
@@ -256,7 +256,7 @@ Skills are building blocks. Three rules keep them consistent with each other.
 | Takeout or activist potential | `/buyer-universe`, `/lbo`, `/merger-model`, `/precedent-transactions`, `/activism` |
 | A peer group worth a working spreadsheet | `/comp-sheet`, `/industry` |
 | A name worth covering in depth | `/knowledge-base`, `/initiate`, `/research-note`, `/build-model` |
-| Existing coverage that a new quarter has made stale | `/update` |
+| Existing coverage that a new quarter has made stale | `/knowledge-base {TICKER} refresh`, or re-run `/research-note` |
 | Presentation material | `/tearsheet`, `/profile`, `/ib-deck` |
 
 ---

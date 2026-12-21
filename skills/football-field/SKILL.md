@@ -1,6 +1,6 @@
 ---
 name: football-field
-description: Football field valuation summary combining DCF, comps, precedents, SOTP, LBO, and trading range
+description: "Football field valuation summary that combines DCF, trading comps, precedent transactions, SOTP, LBO and the trading range into one chart of value ranges. Use when asked for a valuation summary across methods or a football field chart. Don't use for a single valuation method (dcf, comps, precedent-transactions, sotp or lbo), or scenario cases (bull-bear)."
 ---
 
 Build a football field valuation summary for the company named in the user's request. If no ticker or company is provided, ask for one before proceeding.
@@ -35,11 +35,11 @@ For each method the gate allows, in this order of preference:
 
 | Method | Owner | Sidecar | Calculation steps to follow when computing | Bars and their low / base / high |
 |---|---|---|---|---|
-| DCF | `/dcf` | `_dcf.json` | `../dcf/SKILL.md` Steps 2-8; the top-down revenue path (its Step 5b) is acceptable here | One bar: the low, base and high defined in its Step 7 |
-| Trading comps | `/comps` | `_comps.json` | `../comps/SKILL.md` Steps 2-5 and 7 | One bar per multiple (EV/EBITDA, P/E, EV/Sales, or the gate's substitutes): peer 25th percentile, median, 75th percentile applied to the target |
-| Precedent transactions | `/precedent-transactions` | `_precedent_transactions.json` | `../precedent-transactions/SKILL.md` Steps 2-5 and 7 | One bar on the primary multiple. Requires at least 3 usable deals. |
-| SOTP | `/sotp` | `_sotp.json` | `../sotp/SKILL.md` Steps 1-6 | One bar. Only if the company has two or more segments with segment profit. |
-| LBO | `/lbo` | `_lbo.json` | `../lbo/SKILL.md`, its purchase-price through returns steps and its LBO floor step | One bar: the price a sponsor can pay at the 25% and 20% IRR hurdles (Conventions §10), base at the midpoint |
+| DCF | `/dcf` | `_dcf.json` | the `dcf` skill Steps 2-8; the top-down revenue path (its Step 5b) is acceptable here | One bar: the low, base and high defined in its Step 7 |
+| Trading comps | `/comps` | `_comps.json` | the `comps` skill Steps 2-5 and 7 | One bar per multiple (EV/EBITDA, P/E, EV/Sales, or the gate's substitutes): peer 25th percentile, median, 75th percentile applied to the target |
+| Precedent transactions | `/precedent-transactions` | `_precedent_transactions.json` | the `precedent-transactions` skill Steps 2-5 and 7 | One bar on the primary multiple. Requires at least 3 usable deals. |
+| SOTP | `/sotp` | `_sotp.json` | the `sotp` skill Steps 1-6 | One bar. Only if the company has two or more segments with segment profit. |
+| LBO | `/lbo` | `_lbo.json` | the `lbo` skill, its purchase-price through returns steps and its LBO floor step | One bar: the price a sponsor can pay at the 25% and 20% IRR hurdles (Conventions §10), base at the midpoint |
 
 A method is **omitted**, with the reason stated in the report, when the gate excludes it, when its own skill would stop (single segment for SOTP, fewer than 3 usable deals for precedents, an LBO that fails the leverage tests at any price), or when its inputs cannot be sourced. Never draw a bar from estimated or unsourced inputs.
 

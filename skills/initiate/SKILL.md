@@ -1,11 +1,11 @@
 ---
 name: initiate
-description: Initiate coverage — generate both research note (.html) and Excel model (.xlsx)
+description: "Initiate coverage on a company: produce both the HTML research note and the Excel model from one shared data pull. Use when asked to initiate coverage or for a full note plus model together. Don't use for the note alone (research-note), the model alone (build-model), or a persistent knowledge base (knowledge-base)."
 ---
 
 Initiate coverage on the company named in the user's request. If no ticker or company is provided, ask for one before proceeding.
 
-**Before starting, read `../research-note/SKILL.md` and `../build-model/SKILL.md` in full, and the shared references they list.** This skill adds no methodology of its own. It runs those two skills on one shared data pull and checks that their outputs agree.
+**Before starting, read the `research-note` skill and the `build-model` skill in full, and the shared references they list.** This skill adds no methodology of its own. It runs those two skills on one shared data pull and checks that their outputs agree.
 
 ## What this skill does
 

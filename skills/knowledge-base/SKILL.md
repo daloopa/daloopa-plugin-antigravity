@@ -1,6 +1,6 @@
 ---
 name: knowledge-base
-description: Build or refresh a persistent markdown knowledge base (memory library) for a company, industry, or theme
+description: "Build or refresh a persistent markdown knowledge base (memory library) for a company, industry or theme, as cross-linked files for later sessions. Use when asked to build coverage notes to reuse, or to refresh an existing knowledge base after a new quarter. Don't use for a one-off report (research-note, tearsheet) or for answering a single question."
 ---
 
 Build a persistent knowledge base for the topic named in the user's request. If no topic (a company, industry or theme) is provided, ask for one before proceeding.
